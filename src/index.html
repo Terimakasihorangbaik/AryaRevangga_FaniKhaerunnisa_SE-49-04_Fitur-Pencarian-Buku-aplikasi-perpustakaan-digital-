@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Perpustakaan Digital — Pencarian Buku & Benchmark Algoritma</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen">
+
+  <!-- Header -->
+  <header class="bg-blue-900 text-white shadow">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div>
+        <h1 class="text-xl font-bold">Perpustakaan Digital — Pencarian Buku</h1>
+        <p class="text-xs text-blue-200">Perbandingan Linear Search (Iteratif) vs Binary Search (Rekursif) dengan Strategy Pattern</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <span id="datasetStatus" class="text-xs bg-blue-800 px-3 py-1.5 rounded-full">
+          Dataset bawaan: 1.000 buku
+        </span>
+        <label class="cursor-pointer bg-white text-blue-900 hover:bg-blue-50 font-semibold text-xs px-3 py-2 rounded-lg shadow-sm transition">
+          Import Books Dataset (.csv)
+          <input type="file" id="csvFileInput" accept=".csv" class="hidden" />
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <!-- Navigasi Tab -->
+  <main class="max-w-6xl mx-auto px-4 py-6">
+    <div class="flex gap-2 mb-6 border-b border-slate-300">
+      <button id="tabBtnSearch" onclick="switchTab('search')"
+        class="px-5 py-2.5 text-sm font-semibold border-b-2 border-blue-700 text-blue-700">
+        Pencarian Buku
+      </button>
+      <button id="tabBtnBenchmark" onclick="switchTab('benchmark')"
+        class="px-5 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800">
+        Benchmark &amp; Grafik
+      </button>
+    </div>
+
+    <!-- TAB 1: PENCARIAN BUKU -->
+    <section id="tabSearch" class="space-y-6">
+      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+          <div class="md:col-span-6">
+            <label for="searchInput" class="block text-xs font-semibold text-slate-600 mb-1">Judul Buku (Title)</label>
+            <input type="text" id="searchInput" placeholder="Masukkan judul buku persis sesuai dataset..."
+              class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div class="md:col-span-4">
+            <label for="algoSelect" class="block text-xs font-semibold text-slate-600 mb-1">Mode Algoritma (Strategy)</label>
+            <select id="algoSelect"
+              class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="linear">Linear Search (Iteratif)</option>
+              <option value="binary">Binary Search (Rekursif)</option>
+            </select>
+          </div>
+          <div class="md:col-span-2">
+            <button onclick="handleSearch()"
+              class="w-full bg-blue-700 hover:bg-blue-800 text-white font-semibold text-sm py-2 px-4 rounded-lg transition">
+              Cari Buku
+            </button>
+          </div>
+        </div>
+
+        <!-- Tombol Uji Cepat -->
+        <div class="flex flex-wrap items-center gap-2 pt-1 text-xs">
+          <span class="text-slate-500 font-medium">Isi Cepat Skenario:</span>
+          <button onclick="fillQuickCase('best')" class="px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded hover:bg-emerald-100">Best Case</button>
+          <button onclick="fillQuickCase('average')" class="px-2.5 py-1 bg-amber-50 text-amber-700 border border-amber-200 rounded hover:bg-amber-100">Average Case</button>
+          <button onclick="fillQuickCase('worst')" class="px-2.5 py-1 bg-rose-50 text-rose-700 border border-rose-200 rounded hover:bg-rose-100">Worst Case (Tidak Ada)</button>
+        </div>
+      </div>
+
+      <!-- Hasil Pencarian -->
+      <div id="searchResultCard" class="hidden bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
+            <p class="text-xs text-slate-500">Algoritma Aktif</p>
+            <p id="resAlgo" class="font-bold text-slate-800 text-sm mt-0.5">-</p>
+          </div>
+          <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
+            <p class="text-xs text-slate-500">Jumlah Langkah / Perbandingan</p>
+            <p id="resSteps" class="font-bold text-blue-700 text-lg mt-0.5">-</p>
+          </div>
+          <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
+            <p class="text-xs text-slate-500">Waktu Eksekusi</p>
+            <p id="resTime" class="font-bold text-emerald-700 text-lg mt-0.5">-</p>
+          </div>
+        </div>
+
+        <div id="resBookDetail" class="p-4 rounded-lg border text-sm"></div>
+      </div>
+
+      <!-- Pratinjau Koleksi -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
+          <h2 class="text-sm font-semibold text-slate-700">Pratinjau Koleksi Buku (100 baris pertama — klik baris untuk menyalin Title)</h2>
+          <span id="sortCostInfo" class="text-xs text-slate-500"></span>
+        </div>
+        <div class="overflow-x-auto max-h-80">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-100 text-slate-600 sticky top-0">
+              <tr>
+                <th class="px-4 py-2.5 w-12">No</th>
+                <th class="px-4 py-2.5">Title</th>
+                <th class="px-4 py-2.5">Authors</th>
+                <th class="px-4 py-2.5">Category</th>
+                <th class="px-4 py-2.5">Publisher</th>
+              </tr>
+            </thead>
+            <tbody id="previewTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: BENCHMARK & GRAFIK -->
+    <section id="tabBenchmark" class="hidden space-y-6">
+      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-3">
+          <label for="caseSelect" class="text-xs font-semibold text-slate-600">Skenario Pengujian:</label>
+          <select id="caseSelect" class="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">
+            <option value="best">Best Case</option>
+            <option value="average">Average Case</option>
+            <option value="worst" selected>Worst Case</option>
+          </select>
+          <button onclick="runBenchmark()"
+            class="bg-blue-700 hover:bg-blue-800 text-white font-semibold text-sm px-4 py-2 rounded-lg transition">
+            Jalankan Benchmark (n = 100 s.d. 1000)
+          </button>
+        </div>
+        <button onclick="downloadChartPng()"
+          class="bg-slate-800 hover:bg-slate-900 text-white font-semibold text-xs px-4 py-2 rounded-lg transition">
+          Unduh Grafik (PNG)
+        </button>
+      </div>
+
+      <!-- Grafik Chart.js -->
+      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+        <canvas id="benchmarkChart" height="110"></canvas>
+      </div>
+
+      <!-- Tabel Hasil Benchmark -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="px-5 py-3 bg-slate-50 border-b border-slate-200">
+          <h2 class="text-sm font-semibold text-slate-700">Tabel Hasil Pengujian (Rata-rata dari 100 eksekusi per ukuran data)</h2>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-100 text-slate-600">
+              <tr>
+                <th class="px-4 py-2.5">Ukuran Data (n)</th>
+                <th class="px-4 py-2.5">Linear Time (ms)</th>
+                <th class="px-4 py-2.5">Linear Langkah</th>
+                <th class="px-4 py-2.5">Binary Time (ms)</th>
+                <th class="px-4 py-2.5">Binary Langkah</th>
+              </tr>
+            </thead>
+            <tbody id="benchmarkTableBody" class="divide-y divide-slate-100">
+              <tr>
+                <td colspan="5" class="px-4 py-6 text-center text-slate-400">
+                  Klik "Jalankan Benchmark" untuk melihat tabel dan grafik.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. STRATEGY PATTERN & IMPLEMENTASI ALGORITMA MURNI (TANPA FUNGSI BAWAAN)
+    // =========================================================================
+
+    class SearchStrategy {
+      search(books, targetTitle) {
+        throw new Error("Method search() harus diimplementasikan.");
+      }
+      getName() {
+        return "Base Strategy";
+      }
+    }
+
+    class LinearSearchStrategy extends SearchStrategy {
+      search(books, targetTitle) {
+        const target = targetTitle.trim().toLowerCase();
+        let comparisons = 0;
+
+        const start = performance.now();
+        for (let i = 0; i < books.length; i++) {
+          comparisons++;
+          if (books[i].title.trim().toLowerCase() === target) {
+            const end = performance.now();
+            return {
+              found: true,
+              book: books[i],
+              index: i,
+              comparisons,
+              durationMs: end - start,
+              algorithm: this.getName()
+            };
+          }
+        }
+        const end = performance.now();
+        return {
+          found: false,
+          book: null,
+          index: -1,
+          comparisons,
+          durationMs: end - start,
+          algorithm: this.getName()
+        };
+      }
+
+      getName() {
+        return "Linear Search (Iteratif)";
+      }
+    }
+
+    class BinarySearchStrategy extends SearchStrategy {
+      search(sortedBooks, targetTitle) {
+        const target = targetTitle.trim().toLowerCase();
+        const counter = { comparisons: 0 };
+
+        const start = performance.now();
+        const foundIndex = this._binarySearchRecursive(
+          sortedBooks,
+          target,
+          0,
+          sortedBooks.length - 1,
+          counter
+        );
+        const end = performance.now();
+
+        return {
+          found: foundIndex !== -1,
+          book: foundIndex !== -1 ? sortedBooks[foundIndex] : null,
+          index: foundIndex,
+          comparisons: counter.comparisons,
+          durationMs: end - start,
+          algorithm: this.getName()
+        };
+      }
+
+      _binarySearchRecursive(books, target, low, high, counter) {
+        if (low > high) return -1;
+
+        const mid = Math.floor(low + (high - low) / 2);
+        counter.comparisons++;
+
+        const midTitle = books[mid].title.trim().toLowerCase();
+        if (midTitle === target) {
+          return mid;
+        } else if (midTitle > target) {
+          return this._binarySearchRecursive(books, target, low, mid - 1, counter);
+        } else {
+          return this._binarySearchRecursive(books, target, mid + 1, high, counter);
+        }
+      }
+
+      getName() {
+        return "Binary Search (Rekursif)";
+      }
+    }
+
+    class BookSearchContext {
+      constructor(strategy) {
+        this.strategy = strategy;
+      }
+      setStrategy(strategy) {
+        this.strategy = strategy;
+      }
+      executeSearch(books, targetTitle) {
+        return this.strategy.search(books, targetTitle);
+      }
+    }
+
+    // =========================================================================
+    // 2. MERGE SORT MANUAL (UNTUK PRE-SORTING BINARY SEARCH)
+    // =========================================================================
+
+    function mergeSortByTitle(arr) {
+      if (arr.length <= 1) return arr;
+      const mid = Math.floor(arr.length / 2);
+      const left = mergeSortByTitle(arr.slice(0, mid));
+      const right = mergeSortByTitle(arr.slice(mid));
+      return merge(left, right);
+    }
+
+    function merge(left, right) {
+      const result = [];
+      let i = 0, j = 0;
+      while (i < left.length && j < right.length) {
+        const t1 = left[i].title.trim().toLowerCase();
+        const t2 = right[j].title.trim().toLowerCase();
+        if (t1 <= t2) {
+          result.push(left[i++]);
+        } else {
+          result.push(right[j++]);
+        }
+      }
+      while (i < left.length) result.push(left[i++]);
+      while (j < right.length) result.push(right[j++]);
+      return result;
+    }
+
+    // =========================================================================
+    // 3. STATE APLIKASI & DATASET BAWAAN / CSV PARSER
+    // =========================================================================
+
+    let rawBooks = [];
+    let sortedBooks = [];
+    let lastSortMs = 0;
+    let chartInstance = null;
+
+    const linearStrategy = new LinearSearchStrategy();
+    const binaryStrategy = new BinarySearchStrategy();
+    const searchContext = new BookSearchContext(linearStrategy);
+
+    function generateDefaultBooks(count = 1000) {
+      const categories = ["Fiction", "History", "Science", "Technology", "Biography", "Philosophy"];
+      const publishers = ["Penguin Books", "HarperCollins", "Oxford Press", "Gramedia", "O'Reilly Media"];
+      const list = [];
+      for (let i = 1; i <= count; i++) {
+        list.push({
+          title: `Digital Library Book Volume ${String(i).padStart(4, "0")}`,
+          authors: `Author ${i}`,
+          category: categories[i % categories.length],
+          publisher: publishers[i % publishers.length]
+        });
+      }
+      return list;
+    }
+
+    function loadBooks(books, label) {
+      rawBooks = books;
+      const t0 = performance.now();
+      sortedBooks = mergeSortByTitle(rawBooks);
+      lastSortMs = performance.now() - t0;
+
+      document.getElementById("datasetStatus").textContent =
+        `${label}: ${rawBooks.length.toLocaleString("id-ID")} buku`;
+      document.getElementById("sortCostInfo").textContent =
+        `Waktu pre-sorting (Merge Sort): ${lastSortMs.toFixed(2)} ms`;
+
+      renderPreviewTable();
+    }
+
+    function renderPreviewTable() {
+      const tbody = document.getElementById("previewTableBody");
+      tbody.innerHTML = "";
+      const limit = Math.min(rawBooks.length, 100);
+      for (let i = 0; i < limit; i++) {
+        const b = rawBooks[i];
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-blue-50 cursor-pointer";
+        tr.onclick = () => {
+          document.getElementById("searchInput").value = b.title;
+        };
+        tr.innerHTML = `
+          <td class="px-4 py-2 text-slate-400">${i + 1}</td>
+          <td class="px-4 py-2 font-medium text-slate-800">${escapeHtml(b.title)}</td>
+          <td class="px-4 py-2 text-slate-600">${escapeHtml(b.authors)}</td>
+          <td class="px-4 py-2 text-slate-600">${escapeHtml(b.category)}</td>
+          <td class="px-4 py-2 text-slate-600">${escapeHtml(b.publisher)}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // Parser CSV (mendukung tanda kutip dan koma di dalam judul)
+    function parseCsvLine(line) {
+      const cols = [];
+      let current = "";
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const c = line[i];
+        if (c === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            current += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (c === "," && !inQuotes) {
+          cols.push(current);
+          current = "";
+        } else {
+          current += c;
+        }
+      }
+      cols.push(current);
+      return cols;
+    }
+
+    document.getElementById("csvFileInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const text = ev.target.result;
+        const lines = text.split(/\r?\n/);
+        if (lines.length < 2) {
+          alert("File CSV kosong atau tidak valid.");
+          return;
+        }
+
+        const headers = parseCsvLine(lines[0]).map((h) => h.replace(/^\uFEFF/, "").trim().toLowerCase());
+        const findCol = (key) => {
+          for (let i = 0; i < headers.length; i++) {
+            if (headers[i] === key || headers[i].includes(key)) return i;
+          }
+          return -1;
+        };
+
+        const titleIdx = findCol("title");
+        const authorIdx = findCol("authors");
+        const categoryIdx = findCol("category");
+        const publisherIdx = findCol("publisher");
+
+        if (titleIdx === -1) {
+          alert("Kolom 'Title' tidak ditemukan di file CSV.");
+          return;
+        }
+
+        const parsed = [];
+        // Batasi maksimal 20.000 baris agar tetap ringan di browser (ubah jika ingin semua 103.063 baris)
+        const maxRows = 20000;
+        for (let i = 1; i < lines.length && parsed.length < maxRows; i++) {
+          if (!lines[i].trim()) continue;
+          const cols = parseCsvLine(lines[i]);
+          const title = (cols[titleIdx] || "").trim();
+          if (!title) continue;
+          parsed.push({
+            title,
+            authors: (cols[authorIdx] || "-").trim() || "-",
+            category: (cols[categoryIdx] || "-").trim() || "-",
+            publisher: (cols[publisherIdx] || "-").trim() || "-"
+          });
+        }
+
+        loadBooks(parsed, "CSV Dimuat");
+      };
+      reader.readAsText(file);
+    });
+
+    // =========================================================================
+    // 4. INTERAKSI PENCARIAN & BENCHMARK
+    // =========================================================================
+
+    function switchTab(tab) {
+      const isSearch = tab === "search";
+      document.getElementById("tabSearch").classList.toggle("hidden", !isSearch);
+      document.getElementById("tabBenchmark").classList.toggle("hidden", isSearch);
+
+      document.getElementById("tabBtnSearch").className = isSearch
+        ? "px-5 py-2.5 text-sm font-semibold border-b-2 border-blue-700 text-blue-700"
+        : "px-5 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800";
+
+      document.getElementById("tabBtnBenchmark").className = !isSearch
+        ? "px-5 py-2.5 text-sm font-semibold border-b-2 border-blue-700 text-blue-700"
+        : "px-5 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800";
+    }
+
+    function fillQuickCase(type) {
+      const algo = document.getElementById("algoSelect").value;
+      const data = algo === "binary" ? sortedBooks : rawBooks;
+      if (data.length === 0) return;
+
+      let title = "";
+      if (type === "best") {
+        title = algo === "binary"
+          ? data[Math.floor((data.length - 1) / 2)].title
+          : data[0].title;
+      } else if (type === "average") {
+        title = algo === "binary"
+          ? data[Math.floor(data.length / 4)].title
+          : data[Math.floor(data.length / 2)].title;
+      } else {
+        title = "___BUKU_TIDAK_ADA_DI_DATASET___";
+      }
+      document.getElementById("searchInput").value = title;
+      handleSearch();
+    }
+
+    function handleSearch() {
+      const query = document.getElementById("searchInput").value.trim();
+      if (!query) {
+        alert("Masukkan judul buku terlebih dahulu.");
+        return;
+      }
+
+      const algo = document.getElementById("algoSelect").value;
+      let result;
+      if (algo === "binary") {
+        searchContext.setStrategy(binaryStrategy);
+        result = searchContext.executeSearch(sortedBooks, query);
+      } else {
+        searchContext.setStrategy(linearStrategy);
+        result = searchContext.executeSearch(rawBooks, query);
+      }
+
+      document.getElementById("searchResultCard").classList.remove("hidden");
+      document.getElementById("resAlgo").textContent = result.algorithm;
+      document.getElementById("resSteps").textContent = `${result.comparisons} langkah`;
+      document.getElementById("resTime").textContent = `${result.durationMs.toFixed(5)} ms`;
+
+      const detailEl = document.getElementById("resBookDetail");
+      if (result.found) {
+        detailEl.className = "p-4 rounded-lg border bg-emerald-50 border-emerald-200 text-sm space-y-1";
+        detailEl.innerHTML = `
+          <p class="font-bold text-emerald-800">Buku Ditemukan (Indeks: ${result.index})</p>
+          <p><span class="font-semibold">Title:</span> ${escapeHtml(result.book.title)}</p>
+          <p><span class="font-semibold">Authors:</span> ${escapeHtml(result.book.authors)}</p>
+          <p><span class="font-semibold">Category:</span> ${escapeHtml(result.book.category)}</p>
+          <p><span class="font-semibold">Publisher:</span> ${escapeHtml(result.book.publisher)}</p>
+        `;
+      } else {
+        detailEl.className = "p-4 rounded-lg border bg-rose-50 border-rose-200 text-sm";
+        detailEl.innerHTML = `<p class="font-bold text-rose-700">Buku tidak ditemukan dalam koleksi.</p>`;
+      }
+    }
+
+    function createSample(source, n) {
+      const sample = [];
+      for (let i = 0; i < n; i++) {
+        sample.push(source[i % source.length]);
+      }
+      return sample;
+    }
+
+    function runBenchmark() {
+      const sizes = [100, 200, 400, 600, 800, 1000];
+      const caseType = document.getElementById("caseSelect").value;
+      const repeat = 100;
+
+      const labels = [];
+      const linearTimes = [];
+      const binaryTimes = [];
+      const tbody = document.getElementById("benchmarkTableBody");
+      tbody.innerHTML = "";
+
+      for (const n of sizes) {
+        const sample = createSample(rawBooks, n);
+        const sortedSample = mergeSortByTitle(sample);
+
+        let targetLinear, targetBinary;
+        if (caseType === "best") {
+          targetLinear = sample[0].title;
+          targetBinary = sortedSample[Math.floor((n - 1) / 2)].title;
+        } else if (caseType === "average") {
+          targetLinear = sample[Math.floor(n / 2)].title;
+          targetBinary = sortedSample[Math.floor(n / 4)].title;
+        } else {
+          targetLinear = "___BUKU_TIDAK_ADA_DI_DATASET___";
+          targetBinary = "___BUKU_TIDAK_ADA_DI_DATASET___";
+        }
+
+        let totalLinearMs = 0, linearSteps = 0;
+        searchContext.setStrategy(linearStrategy);
+        for (let r = 0; r < repeat; r++) {
+          const res = searchContext.executeSearch(sample, targetLinear);
+          totalLinearMs += res.durationMs;
+          linearSteps = res.comparisons;
+        }
+
+        let totalBinaryMs = 0, binarySteps = 0;
+        searchContext.setStrategy(binaryStrategy);
+        for (let r = 0; r < repeat; r++) {
+          const res = searchContext.executeSearch(sortedSample, targetBinary);
+          totalBinaryMs += res.durationMs;
+          binarySteps = res.comparisons;
+        }
+
+        const avgLinear = totalLinearMs / repeat;
+        const avgBinary = totalBinaryMs / repeat;
+
+        labels.push(`n = ${n}`);
+        linearTimes.push(Number(avgLinear.toFixed(6)));
+        binaryTimes.push(Number(avgBinary.toFixed(6)));
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="px-4 py-2.5 font-semibold">${n}</td>
+          <td class="px-4 py-2.5 text-rose-700">${avgLinear.toFixed(5)}</td>
+          <td class="px-4 py-2.5">${linearSteps}</td>
+          <td class="px-4 py-2.5 text-blue-700">${avgBinary.toFixed(5)}</td>
+          <td class="px-4 py-2.5">${binarySteps}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+
+      renderChart(labels, linearTimes, binaryTimes, caseType);
+    }
+
+    function renderChart(labels, linearTimes, binaryTimes, caseType) {
+      const ctx = document.getElementById("benchmarkChart").getContext("2d");
+      if (chartInstance) chartInstance.destroy();
+
+      const whiteBgPlugin = {
+        id: "customCanvasBackgroundColor",
+        beforeDraw: (chart) => {
+          const { ctx } = chart;
+          ctx.save();
+          ctx.globalCompositeOperation = "destination-over";
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, chart.width, chart.height);
+          ctx.restore();
+        }
+      };
+
+      chartInstance = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels,
+          datasets: [
+            {
+              label: "Linear Search (Iteratif) - ms",
+              data: linearTimes,
+              borderColor: "#dc2626",
+              backgroundColor: "rgba(220, 38, 38, 0.1)",
+              tension: 0.2,
+              borderWidth: 2
+            },
+            {
+              label: "Binary Search (Rekursif) - ms",
+              data: binaryTimes,
+              borderColor: "#2563eb",
+              backgroundColor: "rgba(37, 99, 235, 0.1)",
+              tension: 0.2,
+              borderWidth: 2
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            title: {
+              display: true,
+              text: `Perbandingan Waktu Eksekusi (${caseType.toUpperCase()} CASE)`
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              title: { display: true, text: "Waktu Eksekusi (ms)" }
+            },
+            x: {
+              title: { display: true, text: "Ukuran Data (n)" }
+            }
+          }
+        },
+        plugins: [whiteBgPlugin]
+      });
+    }
+
+    function downloadChartPng() {
+      if (!chartInstance) {
+        alert("Jalankan benchmark terlebih dahulu sebelum mengunduh grafik.");
+        return;
+      }
+      const link = document.createElement("a");
+      link.download = `grafik_benchmark_${document.getElementById("caseSelect").value}.png`;
+      link.href = document.getElementById("benchmarkChart").toDataURL("image/png");
+      link.click();
+    }
+
+    // Muat dataset bawaan saat halaman pertama dibuka
+    loadBooks(generateDefaultBooks(1000), "Dataset Bawaan");
+  </script>
+</body>
+</html>
