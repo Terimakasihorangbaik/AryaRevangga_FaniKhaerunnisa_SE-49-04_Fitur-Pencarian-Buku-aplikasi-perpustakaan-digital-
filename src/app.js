@@ -1,5 +1,5 @@
 // =========================================================================
-// STATE APLIKASI & DATASET BAWAAN / CSV PARSER
+// STATE APLIKASI & DATASET BAWAAN / CSV PARSER HEMAT MEMORI
 // =========================================================================
 
 let rawBooks = [];
@@ -70,79 +70,95 @@ function escapeHtml(str) {
     .replace(/"/g, "&quot;");
 }
 
-function parseCsvLine(line) {
-  const cols = [];
-  let current = "";
+// Parser CSV aman untuk teks multiline di dalam tanda kutip tanpa boros RAM
+function parseCsvRows(text, maxRows = 5000) {
+  const rows = [];
+  let currentRow = [];
+  let currentVal = "";
   let inQuotes = false;
-  for (let i = 0; i < line.length; i++) {
-    const c = line[i];
+
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
     if (c === '"') {
-      if (inQuotes && line[i + 1] === '"') {
-        current += '"';
+      if (inQuotes && text[i + 1] === '"') {
+        currentVal += '"';
         i++;
       } else {
         inQuotes = !inQuotes;
       }
     } else if (c === "," && !inQuotes) {
-      cols.push(current);
-      current = "";
+      currentRow.push(currentVal);
+      currentVal = "";
+    } else if ((c === "\n" || c === "\r") && !inQuotes) {
+      if (c === "\r" && text[i + 1] === "\n") i++;
+      currentRow.push(currentVal);
+      if (currentRow.some((cell) => cell.trim() !== "")) {
+        rows.push(currentRow);
+        if (rows.length > maxRows) break;
+      }
+      currentRow = [];
+      currentVal = "";
     } else {
-      current += c;
+      currentVal += c;
     }
   }
-  cols.push(current);
-  return cols;
+  return rows;
+}
+
+function processCsvText(text, label = "Books Dataset (Kaggle)") {
+  const rows = parseCsvRows(text, 5000);
+  if (rows.length < 2) {
+    alert("File CSV kosong atau format tidak terbaca.");
+    return;
+  }
+
+  const headers = rows[0].map((h) => h.replace(/^\uFEFF/, "").trim().toLowerCase());
+  const findCol = (key) => {
+    for (let i = 0; i < headers.length; i++) {
+      if (headers[i] === key || headers[i].includes(key)) return i;
+    }
+    return -1;
+  };
+
+  const titleIdx = findCol("title");
+  const authorIdx = findCol("authors");
+  const categoryIdx = findCol("category");
+  const publisherIdx = findCol("publisher");
+
+  if (titleIdx === -1) {
+    alert("Kolom 'Title' tidak ditemukan di file CSV.");
+    return;
+  }
+
+  const parsed = [];
+  for (let i = 1; i < rows.length; i++) {
+    const cols = rows[i];
+    const title = (cols[titleIdx] || "").trim();
+    if (!title) continue;
+    parsed.push({
+      title,
+      authors: (cols[authorIdx] || "-").trim() || "-",
+      category: (cols[categoryIdx] || "-").trim() || "-",
+      publisher: (cols[publisherIdx] || "-").trim() || "-"
+    });
+  }
+
+  loadBooks(parsed, label);
 }
 
 document.getElementById("csvFileInput").addEventListener("change", (e) => {
   const file = e.target.files[0];
   if (!file) return;
 
+  // Ambil maksimal 4 MB pertama agar tidak Out of Memory (~4.000-5.000 buku)
+  const maxBytes = 4 * 1024 * 1024;
+  const fileSlice = file.size > maxBytes ? file.slice(0, maxBytes) : file;
+
   const reader = new FileReader();
   reader.onload = (ev) => {
-    const text = ev.target.result;
-    const lines = text.split(/\r?\n/);
-    if (lines.length < 2) {
-      alert("File CSV kosong atau tidak valid.");
-      return;
-    }
-
-    const headers = parseCsvLine(lines[0]).map((h) => h.replace(/^\uFEFF/, "").trim().toLowerCase());
-    const findCol = (key) => {
-      for (let i = 0; i < headers.length; i++) {
-        if (headers[i] === key || headers[i].includes(key)) return i;
-      }
-      return -1;
-    };
-
-    const titleIdx = findCol("title");
-    const authorIdx = findCol("authors");
-    const categoryIdx = findCol("category");
-    const publisherIdx = findCol("publisher");
-
-    if (titleIdx === -1) {
-      alert("Kolom 'Title' tidak ditemukan di file CSV.");
-      return;
-    }
-
-    const parsed = [];
-    const maxRows = 20000;
-    for (let i = 1; i < lines.length && parsed.length < maxRows; i++) {
-      if (!lines[i].trim()) continue;
-      const cols = parseCsvLine(lines[i]);
-      const title = (cols[titleIdx] || "").trim();
-      if (!title) continue;
-      parsed.push({
-        title,
-        authors: (cols[authorIdx] || "-").trim() || "-",
-        category: (cols[categoryIdx] || "-").trim() || "-",
-        publisher: (cols[publisherIdx] || "-").trim() || "-"
-      });
-    }
-
-    loadBooks(parsed, "CSV Dimuat");
+    processCsvText(ev.target.result, "Books Dataset (Kaggle)");
   };
-  reader.readAsText(file);
+  reader.readAsText(fileSlice);
 });
 
 // =========================================================================
@@ -366,5 +382,5 @@ function downloadChartPng() {
   link.click();
 }
 
-// Muat dataset bawaan saat halaman pertama dibuka
+// Muat dataset bawaan saat awal dibuka (aman di file:// maupun Live Server)
 loadBooks(generateDefaultBooks(1000), "Dataset Bawaan");
