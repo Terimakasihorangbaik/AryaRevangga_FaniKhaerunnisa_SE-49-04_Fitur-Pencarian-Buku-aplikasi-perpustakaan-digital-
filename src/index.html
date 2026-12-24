@@ -1,178 +1,31 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Perpustakaan Digital — Pencarian Buku & Benchmark Algoritma</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-</head>
-<body class="bg-slate-100 text-slate-800 min-h-screen">
-
-  <!-- Header -->
-  <header class="bg-blue-900 text-white shadow">
-    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-      <div>
-        <h1 class="text-xl font-bold">Perpustakaan Digital — Pencarian Buku</h1>
-        <p class="text-xs text-blue-200">Perbandingan Linear Search (Iteratif) vs Binary Search (Rekursif) dengan Strategy Pattern</p>
-      </div>
-      <div class="flex flex-wrap items-center gap-3">
-        <span id="datasetStatus" class="text-xs bg-blue-800 px-3 py-1.5 rounded-full">
-          Dataset bawaan: 1.000 buku
-        </span>
-        <label class="cursor-pointer bg-white text-blue-900 hover:bg-blue-50 font-semibold text-xs px-3 py-2 rounded-lg shadow-sm transition">
-          Import Books Dataset (.csv)
-          <input type="file" id="csvFileInput" accept=".csv" class="hidden" />
-        </label>
-      </div>
-    </div>
-  </header>
-
-  <!-- Navigasi Tab -->
-  <main class="max-w-6xl mx-auto px-4 py-6">
-    <div class="flex gap-2 mb-6 border-b border-slate-300">
-      <button id="tabBtnSearch" onclick="switchTab('search')"
-        class="px-5 py-2.5 text-sm font-semibold border-b-2 border-blue-700 text-blue-700">
-        Pencarian Buku
-      </button>
-      <button id="tabBtnBenchmark" onclick="switchTab('benchmark')"
-        class="px-5 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800">
-        Benchmark &amp; Grafik
-      </button>
-    </div>
-
-    <!-- TAB 1: PENCARIAN BUKU -->
-    <section id="tabSearch" class="space-y-6">
-      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-          <div class="md:col-span-6">
-            <label for="searchInput" class="block text-xs font-semibold text-slate-600 mb-1">Judul Buku (Title)</label>
-            <input type="text" id="searchInput" placeholder="Masukkan judul buku persis sesuai dataset..."
-              class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          </div>
-          <div class="md:col-span-4">
-            <label for="algoSelect" class="block text-xs font-semibold text-slate-600 mb-1">Mode Algoritma (Strategy)</label>
-            <select id="algoSelect"
-              class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-              <option value="linear">Linear Search (Iteratif)</option>
-              <option value="binary">Binary Search (Rekursif)</option>
-            </select>
-          </div>
-          <div class="md:col-span-2">
-            <button onclick="handleSearch()"
-              class="w-full bg-blue-700 hover:bg-blue-800 text-white font-semibold text-sm py-2 px-4 rounded-lg transition">
-              Cari Buku
-            </button>
-          </div>
-        </div>
-
-        <!-- Tombol Uji Cepat -->
-        <div class="flex flex-wrap items-center gap-2 pt-1 text-xs">
-          <span class="text-slate-500 font-medium">Isi Cepat Skenario:</span>
-          <button onclick="fillQuickCase('best')" class="px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded hover:bg-emerald-100">Best Case</button>
-          <button onclick="fillQuickCase('average')" class="px-2.5 py-1 bg-amber-50 text-amber-700 border border-amber-200 rounded hover:bg-amber-100">Average Case</button>
-          <button onclick="fillQuickCase('worst')" class="px-2.5 py-1 bg-rose-50 text-rose-700 border border-rose-200 rounded hover:bg-rose-100">Worst Case (Tidak Ada)</button>
-        </div>
-      </div>
-
-      <!-- Hasil Pencarian -->
-      <div id="searchResultCard" class="hidden bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
-            <p class="text-xs text-slate-500">Algoritma Aktif</p>
-            <p id="resAlgo" class="font-bold text-slate-800 text-sm mt-0.5">-</p>
-          </div>
-          <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
-            <p class="text-xs text-slate-500">Jumlah Langkah / Perbandingan</p>
-            <p id="resSteps" class="font-bold text-blue-700 text-lg mt-0.5">-</p>
-          </div>
-          <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
-            <p class="text-xs text-slate-500">Waktu Eksekusi</p>
-            <p id="resTime" class="font-bold text-emerald-700 text-lg mt-0.5">-</p>
-          </div>
-        </div>
-
-        <div id="resBookDetail" class="p-4 rounded-lg border text-sm"></div>
-      </div>
-
-      <!-- Pratinjau Koleksi -->
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-        <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
-          <h2 class="text-sm font-semibold text-slate-700">Pratinjau Koleksi Buku (100 baris pertama — klik baris untuk menyalin Title)</h2>
-          <span id="sortCostInfo" class="text-xs text-slate-500"></span>
-        </div>
-        <div class="overflow-x-auto max-h-80">
-          <table class="w-full text-left text-xs">
-            <thead class="bg-slate-100 text-slate-600 sticky top-0">
-              <tr>
-                <th class="px-4 py-2.5 w-12">No</th>
-                <th class="px-4 py-2.5">Title</th>
-                <th class="px-4 py-2.5">Authors</th>
-                <th class="px-4 py-2.5">Category</th>
-                <th class="px-4 py-2.5">Publisher</th>
-              </tr>
-            </thead>
-            <tbody id="previewTableBody" class="divide-y divide-slate-100"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 2: BENCHMARK & GRAFIK -->
-    <section id="tabBenchmark" class="hidden space-y-6">
-      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-3">
-          <label for="caseSelect" class="text-xs font-semibold text-slate-600">Skenario Pengujian:</label>
-          <select id="caseSelect" class="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">
-            <option value="best">Best Case</option>
-            <option value="average">Average Case</option>
-            <option value="worst" selected>Worst Case</option>
-          </select>
-          <button onclick="runBenchmark()"
-            class="bg-blue-700 hover:bg-blue-800 text-white font-semibold text-sm px-4 py-2 rounded-lg transition">
-            Jalankan Benchmark (n = 100 s.d. 1000)
-          </button>
-        </div>
-        <button onclick="downloadChartPng()"
-          class="bg-slate-800 hover:bg-slate-900 text-white font-semibold text-xs px-4 py-2 rounded-lg transition">
-          Unduh Grafik (PNG)
-        </button>
-      </div>
-
-      <!-- Grafik Chart.js -->
-      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
-        <canvas id="benchmarkChart" height="110"></canvas>
-      </div>
-
-      <!-- Tabel Hasil Benchmark -->
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-        <div class="px-5 py-3 bg-slate-50 border-b border-slate-200">
-          <h2 class="text-sm font-semibold text-slate-700">Tabel Hasil Pengujian (Rata-rata dari 100 eksekusi per ukuran data)</h2>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs">
-            <thead class="bg-slate-100 text-slate-600">
-              <tr>
-                <th class="px-4 py-2.5">Ukuran Data (n)</th>
-                <th class="px-4 py-2.5">Linear Time (ms)</th>
-                <th class="px-4 py-2.5">Linear Langkah</th>
-                <th class="px-4 py-2.5">Binary Time (ms)</th>
-                <th class="px-4 py-2.5">Binary Langkah</th>
-              </tr>
-            </thead>
-            <tbody id="benchmarkTableBody" class="divide-y divide-slate-100">
-              <tr>
-                <td colspan="5" class="px-4 py-6 text-center text-slate-400">
-                  Klik "Jalankan Benchmark" untuk melihat tabel dan grafik.
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-  </main>
-  <script src="algorithms.js"></script>
-  <script src="app.js"></script>
-</body>
+<!doctype html>
+<html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rak Buku • Analisis Kompleksitas Algoritma</title>
+<link rel="stylesheet" href="style.css">
+<header><div><strong>▥ &nbsp; Rak Buku</strong><span>Analisis Kompleksitas Algoritma &nbsp; / &nbsp; SE-49-04</span></div></header>
+<main>
+<div class="row"><h1>Perpustakaan digital</h1><small id="info"></small></div>
+<nav><button class="active" id="lookup">Cari buku</button><button id="experiment">Uji kinerja</button></nav>
+<section id="search">
+<form><h2>Telusuri koleksi</h2>
+<p>Ketik judul lengkap atau pilih dari tabel. Huruf kapital dan spasi di kedua ujung diabaikan.</p>
+<div class="row"><input id="query" aria-label="Judul" placeholder="Contoh: Goat Brothers" required>
+<select id="algo" aria-label="Algoritma"><option>Linear Search (Iteratif)</option><option>Binary Search (Rekursif)</option></select><button>Cari buku</button></div>
+<div class="row quick"><small>Coba langsung</small><button type="button" id="best">Best Case</button><button type="button" id="random">Average Case</button><button type="button" id="miss">Worst Case</button></div>
+<article hidden id="result" aria-live="polite"></article></form>
+<div class="card"><h2>Pratinjau koleksi</h2><p>100 entri pertama sesuai urutan CSV. Pencarian mencakup seluruh koleksi.</p>
+<div class="scroll"><table><thead><tr><th>No.</th><th>Judul</th><th>Penulis</th><th>Kategori</th><th>Penerbit</th></tr></thead><tbody id="books"></tbody></table></div></div>
+</section>
+<section hidden id="bench">
+<div class="card"><h2>Perbandingan algoritma</h2>
+<p>Enam ukuran sampel dari CSV asli. Waktu pengurutan dihitung terpisah. Satu langkah berarti satu entri diperiksa.</p>
+<div class="row"><select id="mode" aria-label="Skenario"><option value="average">Average Case • judul tersedia</option><option value="worst">Worst Case • judul tidak ada</option><option value="best">Best Case • satu langkah</option></select>
+<button id="run">Jalankan pengujian</button><button class="light" id="png" disabled>Unduh PNG</button><button class="light" id="csv" disabled>Unduh CSV</button></div>
+<p id="note" role="status"></p>
+<div hidden id="output"><canvas id="chart" width="1600" height="550"></canvas>
+<div class="scroll"><table><thead><tr><th>Ukuran (n)</th><th>Linear (µs)</th><th>Langkah linear</th><th>Biner (µs)</th><th>Langkah biner</th></tr></thead><tbody id="stats"></tbody></table></div></div>
+</div></section>
+<footer>Arya Revangga &nbsp; / &nbsp; Fani Khaerunnisa</footer>
+</main>
+<script src="koleksi.js"></script><script src="algorithms.js"></script><script src="app.js"></script><script src="benchmark.js"></script>
 </html>
