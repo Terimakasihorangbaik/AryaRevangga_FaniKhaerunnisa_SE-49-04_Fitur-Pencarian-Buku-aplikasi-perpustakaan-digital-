@@ -43,11 +43,9 @@ Jika jumlah entri tidak muncul, periksa apakah ZIP sudah diekstrak dan koleksi.j
 
 Tab **Cari buku** menampilkan pratinjau 100 entri pertama. Klik judul untuk menjalankan pencarian terhadap seluruh koleksi. Satu langkah berarti satu entri yang diperiksa, termasuk saat judul cocok. Jika durasi satu pencarian terlalu kecil untuk dibaca oleh timer, gunakan tab **Uji kinerja**.
 
-<details><summary>Tangkapan layar versi awal kelompok</summary>
+<details><summary>Tangkapan layar Aplikasi</summary>
 
 ![Hasil Pencarian](screenshots/cari.png)
-
-Versi awal menemukan *I Hate School: How to Hang in and When to Drop Out* pada indeks 99 setelah 100 langkah. Saat itu impor dibatasi hingga 5.000 entri. Versi sekarang memuat seluruh katalog secara otomatis.
 
 </details>
 
