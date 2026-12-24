@@ -52,7 +52,7 @@ Tab **Cari buku** menampilkan pratinjau 100 entri pertama. Klik judul untuk menj
 ## 6. Metode pengujian
 
 - Sampel terdiri atas 100, 200, 300, 600, 800, dan 1.000 entri pertama CSV. Setiap pasangan memakai entri yang sama. Sampel bertingkat ini mudah diulang, tetapi urutan awal CSV dapat memengaruhi hasil.
-- **Best Case.** Target linear adalah entri pertama dan target biner adalah entri tengah pada data terurut. Target sengaja berbeda untuk mengukur batas terbaik masing-masing.
+- **Best Case.** Target linear adalah entri pertama dan target biner adalah entri tengah pada data terurut. Target sengaja berbeda untuk mengukur batas Base Case masing-masing.
 - **Average Case.** Setiap entri sampel menjadi kueri sekali per putaran untuk kedua algoritma dengan urutan kueri yang sama. Judul berulang memperoleh bobot sesuai frekuensinya.
 - **Worst Case.** Kunci terbesar seluruh katalog diberi akhiran tambahan sehingga pasti tidak tersedia dan lebih besar daripada setiap kunci. Pencarian biner selalu menelusuri cabang kanan terdalam. Kunci ini hanya kueri pengujian.
 - [Modul pengukuran](src/benchmark.js) memakai `performance.now()`. Pembacaan data, normalisasi, pembuatan sampel, pengurutan, dan tampilan berada di luar interval ukur. Kalibrasi menggandakan putaran hingga satu blok mencapai sekitar 8 ms atau batas putaran. Tujuh blok berikutnya diukur. Waktu per pencarian = total milidetik × 1.000 / jumlah pencarian terukur. Pengulangan dan penghitung langkah memberi sedikit biaya tambahan.
@@ -62,7 +62,7 @@ Tab **Cari buku** menampilkan pratinjau 100 entri pertama. Klik judul untuk menj
 
 ### Average Case
 
-![Grafik rata-rata](screenshots/average.png)
+![Grafik Average Case](screenshots/average.png)
 
 | Entri | Linear (µs) | Langkah linear | Biner (µs) | Langkah biner |
 |---:|---:|---:|---:|---:|
@@ -75,36 +75,36 @@ Tab **Cari buku** menampilkan pratinjau 100 entri pertama. Klik judul untuk menj
 
 ### Worst Case
 
-![Grafik terburuk](screenshots/worst.png)
+![Grafik Worst Case](screenshots/worst.png)
 
 ### Base Case
 
-![Grafik terbaik](screenshots/best.png)
+![Grafik Base Case](screenshots/best.png)
 
-Data lengkap beserta jumlah pencarian per blok tersedia dalam CSV untuk [rata-rata](screenshots/average.csv), [terburuk](screenshots/worst.csv), dan [terbaik](screenshots/best.csv). Skala vertikal tiap grafik berbeda.
+Data lengkap beserta jumlah pencarian per blok tersedia dalam CSV untuk [Average Case](screenshots/average.csv), [Worst Case](screenshots/worst.csv), dan [Base Case](screenshots/best.csv). Skala vertikal tiap grafik berbeda.
 
 ## 8. Analisis kompleksitas
 
 Misalkan n adalah jumlah entri dan satu pemeriksaan kunci dianggap berbiaya konstan. Jika panjang judul ikut diperhitungkan, perbandingan dua kunci dapat memerlukan hingga O(L) waktu untuk panjang maksimum L.
 
-| Algoritma | Terbaik | Rata-rata berhasil¹ | Terburuk | Ruang tambahan saat mencari |
+| Algoritma | Base Case | Average Case | Worst Case | Ruang tambahan saat mencari |
 |---|---|---|---|---|
 | Linear Search | Θ(1) | Θ(n) | Θ(n) | Θ(1) |
 | Binary Search | Θ(1) | Θ(log n) | Θ(log n) | Θ(log n) pada kedalaman maksimum |
 
 ¹ Model teoretis mengasumsikan judul unik dengan peluang akses yang sama.
 
-**Iteratif.** Jika target berada pada posisi ke-i, ada i pemeriksaan. Rata-rata untuk n posisi adalah (1 + 2 + … + n)/n = (n + 1)/2. Judul pertama memerlukan satu pemeriksaan. Judul terakhir yang unik atau judul yang tidak ada memerlukan n pemeriksaan.
+**Iteratif.** Jika target berada pada posisi ke-i, ada i pemeriksaan. Average Case untuk n posisi adalah (1 + 2 + … + n)/n = (n + 1)/2. Judul pertama memerlukan satu pemeriksaan. Judul terakhir yang unik atau judul yang tidak ada memerlukan n pemeriksaan.
 
-**Rekursif.** Pada kasus terburuk, T(n) = T(⌊n/2⌋) + Θ(1), dengan T(0) = Θ(1). Setelah k pembagian tersisa paling banyak n/2ᵏ elemen. Jumlah pemeriksaan maksimum untuk n ≥ 1 adalah ⌊log₂ n⌋ + 1. Sebagian besar posisi berada pada tingkat yang dalam karena tingkat ke-d menampung paling banyak 2ᵈ posisi. Akibatnya rata-rata pencarian berhasil tumbuh secara logaritmik. Jika posisi tengah langsung cocok, cukup satu pemeriksaan.
+**Rekursif.** Pada kasus Worst Case, T(n) = T(⌊n/2⌋) + Θ(1), dengan T(0) = Θ(1). Setelah k pembagian tersisa paling banyak n/2ᵏ elemen. Jumlah pemeriksaan maksimum untuk n ≥ 1 adalah ⌊log₂ n⌋ + 1. Sebagian besar posisi berada pada tingkat yang dalam karena tingkat ke-d menampung paling banyak 2ᵈ posisi. Akibatnya Average Case pencarian berhasil tumbuh secara logaritmik. Jika posisi tengah langsung cocok, cukup satu pemeriksaan.
 
-**Persiapan.** Merge Sort membutuhkan Θ(n log n) waktu dan Θ(n) ruang tambahan puncak. Aplikasi menyiapkan salinan terurut sekali saat dibuka sehingga pengguna bisa beralih strategi. Untuk q kueri dalam kasus terburuk, biaya strategi linear tanpa pengurutan adalah Θ(qn), sedangkan strategi biner termasuk persiapan adalah Θ(n log n + q log n). Jika koleksi berubah, urutannya harus dipelihara atau disusun kembali.
+**Persiapan.** Merge Sort membutuhkan Θ(n log n) waktu dan Θ(n) ruang tambahan puncak. Aplikasi menyiapkan salinan terurut sekali saat dibuka sehingga pengguna bisa beralih strategi. Untuk q kueri dalam kasus Worst Case, biaya strategi linear tanpa pengurutan adalah Θ(qn), sedangkan strategi biner termasuk persiapan adalah Θ(n log n + q log n). Jika koleksi berubah, urutannya harus dipelihara atau disusun kembali.
 
 ## 9. Pembahasan dan kesimpulan
 
-Saat ukuran sampel meningkat sepuluh kali dari 100 ke 1.000, rata-rata langkah linear meningkat dari 50,50 menjadi 500,34. Nilai terakhir sedikit di bawah prediksi 500,50 karena kecocokan pertama dapat mendahului posisi judul duplikat. Langkah biner hanya meningkat dari 5,80 menjadi 8,99. Pada 1.000 entri, pencarian biner rata-rata sekitar **3,75 kali lebih cepat** setelah data terurut.
+Saat ukuran sampel meningkat sepuluh kali dari 100 ke 1.000, Average Case langkah linear meningkat dari 50,50 menjadi 500,34. Nilai terakhir sedikit di bawah prediksi 500,50 karena kecocokan pertama dapat mendahului posisi judul duplikat. Langkah biner hanya meningkat dari 5,80 menjadi 8,99. Pada 1.000 entri, pencarian biner Average Case sekitar **3,75 kali lebih cepat** setelah data terurut.
 
-Saat judul tidak tersedia pada 1.000 entri, linear memeriksa 1.000 entri dalam sekitar 3,407 µs dan biner memeriksa 10 entri dalam 0,218 µs. Sebaliknya, dalam kasus terbaik keduanya hanya memeriksa satu entri. Pada ukuran tersebut linear memerlukan sekitar 0,009 µs dan biner 0,011 µs. Selisih kecil ini tidak menunjukkan perbedaan kelas pertumbuhan.
+Saat judul tidak tersedia pada 1.000 entri, linear memeriksa 1.000 entri dalam sekitar 3,407 µs dan biner memeriksa 10 entri dalam 0,218 µs. Sebaliknya, dalam kasus Base Case keduanya hanya memeriksa satu entri. Pada ukuran tersebut linear memerlukan sekitar 0,009 µs dan biner 0,011 µs. Selisih kecil ini tidak menunjukkan perbedaan kelas pertumbuhan.
 
 Penurunan waktu biner dari 200 ke 300 entri pada pencarian berhasil menunjukkan bahwa durasi tidak selalu naik bersama jumlah langkah. Biaya perbandingan teks, pemanggilan rekursif, dan variasi pengukuran turut memengaruhi hasil. Jumlah langkah memberi bukti lebih langsung mengenai pola pertumbuhan. Enam ukuran sampel mendukung analisis matematis, tetapi tidak membuktikan kelas kompleksitas dengan sendirinya.
 
