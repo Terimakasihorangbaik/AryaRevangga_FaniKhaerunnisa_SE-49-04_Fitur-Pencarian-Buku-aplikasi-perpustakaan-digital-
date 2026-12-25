@@ -46,6 +46,11 @@ Tab **Cari buku** menampilkan pratinjau 100 entri pertama. Klik judul untuk menj
 <details><summary>Tangkapan layar Aplikasi</summary>
 
 ![Hasil Pencarian](screenshots/cari.png)
+Screenshot tersebut menampilkan antarmuka fitur pencarian buku pada aplikasi perpustakaan digital yang menggunakan dua algoritma pencarian, yaitu Linear Search (Iteratif) dan Binary Search (Rekursif). Aplikasi memuat sebanyak 103.063 entri buku yang berasal dari dataset yang digunakan dalam penelitian ini.
+
+Pada contoh pengujian, pengguna memasukkan judul buku Goat Brothers dengan memilih algoritma Linear Search (Iteratif). Hasil pencarian menunjukkan bahwa buku berhasil ditemukan dengan informasi penulis Colton, Larry, kategori History, General, dan penerbit Doubleday. Algoritma hanya membutuhkan satu langkah pencarian karena buku tersebut berada pada indeks pertama, yaitu indeks 0. Kondisi tersebut merupakan Best Case pada algoritma Linear Search dengan kompleksitas waktu Θ(1).
+
+Waktu pencarian berada di bawah resolusi timer karena proses pencarian berlangsung sangat singkat. Aplikasi juga menyediakan fitur pengujian kinerja untuk membandingkan running time kedua algoritma berdasarkan jumlah data dan skenario pencarian yang berbeda.
 
 </details>
 
