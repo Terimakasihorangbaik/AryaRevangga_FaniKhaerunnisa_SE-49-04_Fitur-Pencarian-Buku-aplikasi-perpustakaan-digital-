@@ -105,7 +105,47 @@ Misalkan n adalah jumlah entri dan satu pemeriksaan kunci dianggap berbiaya kons
 
 **Persiapan.** Merge Sort membutuhkan Θ(n log n) waktu dan Θ(n) ruang tambahan puncak. Aplikasi menyiapkan salinan terurut sekali saat dibuka sehingga pengguna bisa beralih strategi. Untuk q kueri dalam kasus Worst Case, biaya strategi linear tanpa pengurutan adalah Θ(qn), sedangkan strategi biner termasuk persiapan adalah Θ(n log n + q log n). Jika koleksi berubah, urutannya harus dipelihara atau disusun kembali.
 
-## 9. Pembahasan dan kesimpulan
+## 9. Mini ADR (Architecture Decision Record)
+
+### ADR-001: Pemilihan Algoritma Pencarian Buku
+
+**Status:** Accepted (Diterima)
+
+### Context
+
+Aplikasi perpustakaan digital memiliki 103.063 entri buku yang dapat dicari berdasarkan judul (Title). Pemilihan algoritma pencarian perlu mempertimbangkan ukuran
+dataset, frekuensi pencarian, kondisi keterurutan data, dan biaya pengurutan awal.
+
+### Alternatives
+
+1. Linear Search (Iteratif)
+   - Tidak memerlukan pengurutan data.
+   - Kompleksitas waktu terburuk Θ(n).
+   - Kompleksitas ruang tambahan Θ(1).
+
+2. Binary Search (Rekursif)
+   - Memerlukan data yang sudah terurut.
+   - Kompleksitas waktu pencarian terburuk Θ(log n).
+   - Memerlukan Merge Sort dengan kompleksitas waktu
+     Θ(n log n) apabila data belum terurut.
+
+### Decision
+
+Linear Search dipilih ketika pencarian dilakukan sesekali, dataset berukuran kecil, atau data sering mengalami perubahan sehingga pengurutan ulang kurang efisien.
+Binary Search dipilih ketika dataset berukuran besar, relatif stabil, dan pencarian dilakukan secara berulang sehingga hasil pengurutan awal dapat digunakan kembali.
+Kedua algoritma diimplementasikan menggunakan Strategy Pattern agar pengguna dapat memilih strategi pencarian melalui antarmuka yang sama.
+
+### Consequences
+
+Jika terdapat q kali pencarian terhadap n data, maka kompleksitas waktu total pada kasus terburuk adalah:
+- Linear Search: Θ(qn)
+- Binary Search + Merge Sort: Θ(n log n + q log n)
+
+Binary Search memiliki biaya persiapan awal yang lebih besar, tetapi biaya pencarian per kueri lebih rendah secara asimtotik. Linear Search tidak memerlukan biaya pengurutan awal pada penggunaan secara mandiri.
+
+Pada implementasi aplikasi ini, pengurutan dilakukan sekali ketika dataset dimuat agar kedua strategi dapat langsung digunakan. Waktu pengurutan ditampilkan secara terpisah dari waktu pencarian.
+
+## 10. Pembahasan dan kesimpulan
 
 Saat ukuran sampel meningkat sepuluh kali dari 100 ke 1.000, Average Case langkah linear meningkat dari 50,50 menjadi 500,34. Nilai terakhir sedikit di bawah prediksi 500,50 karena kecocokan pertama dapat mendahului posisi judul duplikat. Langkah biner hanya meningkat dari 5,80 menjadi 8,99. Pada 1.000 entri, pencarian biner Average Case sekitar **3,75 kali lebih cepat** setelah data terurut.
 
@@ -115,7 +155,8 @@ Penurunan waktu biner dari 200 ke 300 entri pada pencarian berhasil menunjukkan 
 
 Untuk katalog stabil yang sering ditelusuri, pencarian biner layak dipilih karena pengurutan dapat dimanfaatkan oleh banyak kueri. Pencarian linear tetap berguna untuk pemeriksaan satu kali pada data belum terurut. Grafik mengukur waktu pencarian setelah persiapan sehingga tidak menentukan jumlah kueri minimum untuk menutup biaya pengurutan.
 
-## 10. Referensi
+
+## 11. Referensi
 
 - Cormen, T. H., Leiserson, C. E., Rivest, R. L., & Stein, C. (2022). *Introduction to algorithms* (4th ed.). MIT Press.
 - Tim pengampu Analisis Kompleksitas Algoritma. (2026). *Deskripsi tugas besar semester ganjil 2026/2027* [Materi perkuliahan].
